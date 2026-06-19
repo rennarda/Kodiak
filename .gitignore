@@ -1,0 +1,15 @@
+.build/
+.swiftpm/
+DerivedData/
+.DS_Store
+site/
+# Per-user Xcode state, never useful to share.
+**/xcuserdata/
+*.xcuserstate
+# Per-user site config for local override builds.
+kodiak.toml
+.wrangler/
+.worktrees/
+dist/
+*.xcarchive
+*.dSYM.zip

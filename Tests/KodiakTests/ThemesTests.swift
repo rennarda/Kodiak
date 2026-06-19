@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+@testable import Kodiak
+
+@Suite("Themes")
+struct ThemesTests {
+    @Test("resolve(\"bear\") returns CSS containing Bear-specific tokens")
+    func resolveBear() throws {
+        let css = try Themes.resolve(theme: "bear", themePath: nil)
+        // The Bear theme is identified by its accent (Bear red) and its
+        // tag-marker selector, neither of which appear in the minimal theme.
+        #expect(css.contains("--accent: #DD4C4F"))
+        #expect(css.contains(".tag-marker"))
+        #expect(css.contains("@media (prefers-color-scheme: dark)"))
+    }
+
+    @Test("resolve(\"minimal\") returns CSS containing minimal-specific tokens")
+    func resolveMinimal() throws {
+        let css = try Themes.resolve(theme: "minimal", themePath: nil)
+        // The minimal theme uses --link-color (Bear theme uses --accent).
+        #expect(css.contains("--link-color: #0a58ca"))
+        // …and doesn't bother with prefers-color-scheme.
+        #expect(!css.contains("@media (prefers-color-scheme: dark)"))
+    }
+
+    @Test("resolve with themePath returns the file's contents")
+    func resolveCustomPath() throws {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kodiak-themes-\(UUID().uuidString).css")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let custom = "/* my custom theme */\nbody { color: hotpink; }\n"
+        try custom.write(to: scratch, atomically: true, encoding: .utf8)
+
+        let resolved = try Themes.resolve(theme: "bear", themePath: scratch)
+        #expect(resolved == custom)
+        // Bundled CSS should NOT have been emitted in this branch.
+        #expect(!resolved.contains("--accent"))
+    }
+
+    @Test("unknown bundled theme throws ConfigError.unknownTheme")
+    func unknownThemeThrows() {
+        do {
+            _ = try Themes.resolve(theme: "neon", themePath: nil)
+            Issue.record("expected unknownTheme error")
+        } catch let error as ConfigError {
+            guard case .unknownTheme(let name) = error else {
+                Issue.record("expected unknownTheme, got \(error)")
+                return
+            }
+            #expect(name == "neon")
+        } catch {
+            Issue.record("unexpected error type: \(error)")
+        }
+    }
+
+    @Test("missing theme_path file throws ConfigError.themeFileNotFound")
+    func missingThemeFileThrows() {
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("definitely-does-not-exist-\(UUID().uuidString).css")
+        do {
+            _ = try Themes.resolve(theme: "bear", themePath: missing)
+            Issue.record("expected themeFileNotFound error")
+        } catch let error as ConfigError {
+            guard case .themeFileNotFound = error else {
+                Issue.record("expected themeFileNotFound, got \(error)")
+                return
+            }
+        } catch {
+            Issue.record("unexpected error type: \(error)")
+        }
+    }
+}
