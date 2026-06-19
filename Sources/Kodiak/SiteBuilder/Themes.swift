@@ -385,13 +385,22 @@ public enum Themes {
       padding-inline-start: 0;
     }
     .post-list > li {
-      padding: 0.75em 0;
-      margin: 0;
+      margin: 0 0 0.35em;
+      padding: 0;
     }
     .post-list > li a {
       display: block;
+      margin: 0 -1em;
+      padding: 0.75em 1em;
+      border-radius: 0.6rem;
       text-decoration: none;
       color: var(--text-color);
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .post-list > li a:hover,
+    .post-list > li a:focus-visible {
+      background: rgba(221, 76, 79, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(221, 76, 79, 0.14);
     }
     .post-list .post-title {
       display: block;
@@ -406,7 +415,98 @@ public enum Themes {
       color: var(--text-secondary);
       font-size: 0.85em;
     }
+    .post-list .post-excerpt {
+      margin-top: 0.45em;
+      color: var(--text-secondary);
+      font-size: 0.95em;
+      line-height: 1.45;
+    }
+    .post-list .post-excerpt p {
+      margin: 0;
+    }
     .post-list > li a:hover .post-title { text-decoration: underline; }
+
+    /* Pinned page tiles — page links from the pinned section promoted into
+       image-backed homepage cards. */
+    .pinned-page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 1rem;
+      margin: 0 0 2rem;
+      padding: 0;
+      list-style: none;
+    }
+    .pinned-page-grid > li {
+      margin: 0;
+    }
+    .pinned-page-grid > li > p {
+      height: 100%;
+      margin: 0;
+    }
+    .pinned-page-tile {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      height: 100%;
+      min-height: 9rem;
+      padding: 1rem;
+      border: 1px solid var(--stroke);
+      border-radius: 0.75rem;
+      color: var(--text-color);
+      background: var(--background-secondary);
+      overflow: hidden;
+      text-decoration: none;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .pinned-page-tile.has-background {
+      color: var(--text-color);
+    }
+    .pinned-page-tile.has-background::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .pinned-page-tile.has-background::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-image: var(--tile-background);
+      background-position: center;
+      background-size: cover;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .pinned-page-tile.has-background:hover,
+    .pinned-page-tile.has-background:focus-visible {
+      color: #fff;
+      border-color: transparent;
+    }
+    .pinned-page-tile.has-background:hover::before,
+    .pinned-page-tile.has-background:hover::after,
+    .pinned-page-tile.has-background:focus-visible::before,
+    .pinned-page-tile.has-background:focus-visible::after {
+      opacity: 1;
+    }
+    .pinned-page-title {
+      position: relative;
+      z-index: 2;
+      font-family: var(--heading-font);
+      font-size: 1.2em;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .pinned-page-tile.has-background:hover .pinned-page-title,
+    .pinned-page-tile.has-background:focus-visible .pinned-page-title {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    .pinned-page-tile:hover .pinned-page-title {
+      text-decoration: underline;
+    }
 
     /* Home-page tag index — chip-style links to each tag page. */
     .tag-index {
@@ -758,13 +858,24 @@ public enum Themes {
     }
 
     .post-list > li {
-      padding: 0.6em 0;
+      margin: 0 0 0.35em;
+      padding: 0;
     }
 
     .post-list > li a {
       display: block;
+      margin: 0 -1em;
+      padding: 0.7em 1em;
+      border-radius: 0.6rem;
       text-decoration: none;
       color: var(--text-color);
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .post-list > li a:hover,
+    .post-list > li a:focus-visible {
+      background: rgba(10, 88, 202, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(10, 88, 202, 0.14);
     }
 
     .post-list .post-title {
@@ -780,8 +891,97 @@ public enum Themes {
       font-size: 0.85em;
       color: var(--muted-color);
     }
+    .post-list .post-excerpt {
+      margin-top: 0.45em;
+      color: var(--muted-color);
+      font-size: 0.95em;
+      line-height: 1.45;
+    }
+    .post-list .post-excerpt p {
+      margin: 0;
+    }
 
     .post-list > li a:hover .post-title {
+      text-decoration: underline;
+    }
+
+    /* Pinned page tiles. */
+    .pinned-page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 1rem;
+      margin: 0 0 2rem;
+      padding: 0;
+      list-style: none;
+    }
+    .pinned-page-grid > li {
+      margin: 0;
+    }
+    .pinned-page-grid > li > p {
+      height: 100%;
+      margin: 0;
+    }
+    .pinned-page-tile {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      height: 100%;
+      min-height: 9rem;
+      padding: 1rem;
+      border: 1px solid var(--rule-color);
+      border-radius: 0.75rem;
+      color: var(--text-color);
+      background: var(--code-bg);
+      overflow: hidden;
+      text-decoration: none;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .pinned-page-tile.has-background {
+      color: var(--text-color);
+    }
+    .pinned-page-tile.has-background::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .pinned-page-tile.has-background::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-image: var(--tile-background);
+      background-position: center;
+      background-size: cover;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .pinned-page-tile.has-background:hover,
+    .pinned-page-tile.has-background:focus-visible {
+      color: #fff;
+      border-color: transparent;
+    }
+    .pinned-page-tile.has-background:hover::before,
+    .pinned-page-tile.has-background:hover::after,
+    .pinned-page-tile.has-background:focus-visible::before,
+    .pinned-page-tile.has-background:focus-visible::after {
+      opacity: 1;
+    }
+    .pinned-page-title {
+      position: relative;
+      z-index: 2;
+      font-size: 1.2em;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .pinned-page-tile.has-background:hover .pinned-page-title,
+    .pinned-page-tile.has-background:focus-visible .pinned-page-title {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    .pinned-page-tile:hover .pinned-page-title {
       text-decoration: underline;
     }
 

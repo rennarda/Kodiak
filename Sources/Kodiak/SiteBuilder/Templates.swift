@@ -1,5 +1,17 @@
 import Foundation
 
+public struct PinnedPageTile: Equatable, Sendable {
+    public let title: String
+    public let slug: String
+    public let backgroundPath: String?
+
+    public init(title: String, slug: String, backgroundPath: String?) {
+        self.title = title
+        self.slug = slug
+        self.backgroundPath = backgroundPath
+    }
+}
+
 /// HTML page templates and the shared stylesheet for the v1 site.
 ///
 /// Templates are deliberately plain Swift string interpolation (per the spec's
@@ -110,6 +122,7 @@ public enum Templates {
     /// already sorted, but we sort defensively to keep this function pure.
     public static func indexPage(
         posts: [Post],
+        postExcerptByID: [String: String] = [:],
         config: Config,
         pinnedHTML: String? = nil,
         footerHTML: String? = nil
@@ -121,7 +134,11 @@ public enum Templates {
         // (`posts/<slug>/`) so the directory's `index.html` is served. The
         // title is the primary affordance with the date stacked underneath
         // as secondary metadata.
-        let list = postListItems(posts: sorted, postsPrefix: "posts/")
+        let list = postListItems(
+            posts: sorted,
+            postsPrefix: "posts/",
+            excerptByPostID: postExcerptByID
+        )
         let pinned = sectionElement(class: "site-pinned", html: pinnedHTML)
         let footer = sectionElement(class: "site-footer", html: footerHTML, tag: "footer")
         let siteIcon = siteIconLinks(relativePath: "icon.png", config: config)
@@ -285,6 +302,27 @@ public enum Templates {
     /// returns the body unchanged (e.g. a body that's only a code block
     /// or an aside).
     static func feedExcerpt(body: String, paragraphCount: Int, postURL: String) -> String {
+        htmlExcerpt(body: body, paragraphCount: paragraphCount, continueReadingURL: postURL)
+    }
+
+    /// Same paragraph extraction as `feedExcerpt`, but without the trailing
+    /// "Continue reading" paragraph because homepage rows are already links.
+    /// The visible ellipsis makes the excerpt read as intentionally truncated.
+    static func homepageExcerpt(body: String, paragraphCount: Int) -> String {
+        htmlExcerpt(
+            body: body,
+            paragraphCount: paragraphCount,
+            continueReadingURL: nil,
+            trailingEllipsis: true
+        )
+    }
+
+    private static func htmlExcerpt(
+        body: String,
+        paragraphCount: Int,
+        continueReadingURL: String?,
+        trailingEllipsis: Bool = false
+    ) -> String {
         guard paragraphCount > 0 else { return "" }
         // Match `<p>...</p>` (with optional attributes), single-line mode so
         // `.` crosses newlines. Non-greedy so consecutive paragraphs don't
@@ -300,10 +338,13 @@ public enum Templates {
         let kept = matches.prefix(paragraphCount)
         let truncated = matches.count > paragraphCount
         let extracted = kept.map { nsBody.substring(with: $0.range) }.joined(separator: "\n")
+        let visibleExcerpt = trailingEllipsis
+            ? appendEllipsisToLastParagraph(in: extracted)
+            : extracted
 
-        guard truncated else { return extracted }
-        let continueReading = #"<p><a href="\#(postURL)">Continue reading →</a></p>"#
-        return extracted + "\n" + continueReading
+        guard truncated, let continueReadingURL else { return visibleExcerpt }
+        let continueReading = #"<p><a href="\#(continueReadingURL)">Continue reading →</a></p>"#
+        return visibleExcerpt + "\n" + continueReading
     }
 
     // MARK: - Post-list helper
@@ -313,21 +354,79 @@ public enum Templates {
     /// is everything up to (but not including) the post's slug directory —
     /// `"posts/"` on the index and `"../../"` on a tag page, which sits three
     /// levels deep.
-    static func postListItems(posts: [Post], postsPrefix: String) -> String {
+    static func postListItems(
+        posts: [Post],
+        postsPrefix: String,
+        excerptByPostID: [String: String] = [:]
+    ) -> String {
         var items: [String] = []
         items.reserveCapacity(posts.count)
         for post in posts {
             let iso = isoDateFormatter.string(from: post.date)
             let human = humanDateFormatter.string(from: post.date)
             let escapedTitle = escapeHTML(post.title)
+            let excerpt = postListExcerpt(excerptByPostID[post.id])
             items.append("""
                       <li><a href="\(postsPrefix)\(post.slug)/">
                         <span class="post-title">\(escapedTitle)</span>
                         <time class="post-date" datetime="\(iso)">\(human)</time>
+            \(excerpt)
                       </a></li>
             """)
         }
         return items.joined(separator: "\n")
+    }
+
+    private static func postListExcerpt(_ excerpt: String?) -> String {
+        guard let excerpt, !excerpt.isEmpty else { return "" }
+        return """
+                        <div class="post-excerpt">
+        \(excerpt)              </div>
+        """
+    }
+
+    static func decoratePinnedPageLinks(in html: String, tiles: [PinnedPageTile]) -> String {
+        guard !html.isEmpty, !tiles.isEmpty else { return html }
+        var decorated = html
+        var replacedAnyLink = false
+        for tile in tiles {
+            let href = "pages/\(tile.slug)/"
+            let escapedTitle = escapeHTML(tile.title)
+            let original = #"<a href="\#(href)">\#(escapedTitle)</a>"#
+            let replacementAnchor: String
+            if let backgroundPath = tile.backgroundPath {
+                let escapedBackground = escapeHTML(backgroundPath)
+                replacementAnchor = #"<a class="pinned-page-tile has-background" href="\#(href)" style="--tile-background: url('\#(escapedBackground)')"><span class="pinned-page-title">\#(escapedTitle)</span></a>"#
+            } else {
+                replacementAnchor = #"<a class="pinned-page-tile" href="\#(href)"><span class="pinned-page-title">\#(escapedTitle)</span></a>"#
+            }
+            let paragraphListItem = "<li><p>\(original)</p>\n</li>"
+            let plainListItem = "<li>\(original)</li>"
+            let replacementListItem = "<li>\(replacementAnchor)</li>"
+            if decorated.contains(paragraphListItem) || decorated.contains(plainListItem) {
+                replacedAnyLink = true
+                decorated = decorated
+                    .replacingOccurrences(of: paragraphListItem, with: replacementListItem)
+                    .replacingOccurrences(of: plainListItem, with: replacementListItem)
+            }
+        }
+        guard replacedAnyLink else { return decorated }
+        return decorated.replacingOccurrences(
+            of: "<ul>",
+            with: #"<ul class="pinned-page-grid">"#
+        )
+    }
+
+    private static func appendEllipsisToLastParagraph(in html: String) -> String {
+        guard let closingRange = html.range(of: "</p>", options: [.backwards]) else {
+            return html
+        }
+        let beforeClosing = html[..<closingRange.lowerBound]
+        let trimmed = beforeClosing.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasSuffix("…") || trimmed.hasSuffix("&hellip;") {
+            return html
+        }
+        return beforeClosing + " …" + html[closingRange.lowerBound...]
     }
 
     /// Render the tag index that appears at the bottom of the home page —

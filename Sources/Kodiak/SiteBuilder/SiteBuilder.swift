@@ -69,6 +69,8 @@ public struct SiteBuilder {
         // carry the same content as the on-site pages.
         var bodyByPostID: [String: String] = [:]
         bodyByPostID.reserveCapacity(index.posts.count)
+        var pageTileBackgroundByID: [String: String] = [:]
+        pageTileBackgroundByID.reserveCapacity(index.pages.count)
 
         for post in index.posts {
             // 1. Rewrite image references in the markdown source so that an
@@ -139,6 +141,9 @@ public struct SiteBuilder {
                 in: page.rawMarkdown,
                 attachments: page.attachments
             )
+            if let firstImageSource = imageRewrite.firstImageSource {
+                pageTileBackgroundByID[page.id] = "pages/\(page.slug)/assets/\(firstImageSource)"
+            }
             let rewritten = imageRewrite.markdown
             let body = renderer.renderBody(markdown: rewritten, context: .page)
             let html = Templates.pagePage(
@@ -189,10 +194,22 @@ public struct SiteBuilder {
 
         // 5. Site index — lists every visible post in the order
         //    `PostIndex` produced (already date desc).
+        let pinnedPageTiles = pinnedPageTiles(
+            from: config.pinnedMarkdown,
+            pages: index.pages,
+            backgroundByPageID: pageTileBackgroundByID
+        )
+        let indexPinnedHTML = sectionsForIndex.pinned.map {
+            Templates.decoratePinnedPageLinks(in: $0, tiles: pinnedPageTiles)
+        }
         let indexHTML = Templates.indexPage(
             posts: index.posts,
+            postExcerptByID: homepageExcerptByPostID(
+                from: bodyByPostID,
+                paragraphCount: config.feedExcerptParagraphs
+            ),
             config: config,
-            pinnedHTML: sectionsForIndex.pinned,
+            pinnedHTML: indexPinnedHTML,
             footerHTML: sectionsForIndex.footer
         )
         artifacts.append(
@@ -302,6 +319,75 @@ public struct SiteBuilder {
         return RenderedSections(header: header, pinned: pinned, footer: footer)
     }
 
+    // MARK: - Homepage metadata
+
+    private func pinnedPageTiles(
+        from pinnedMarkdown: String?,
+        pages: [Page],
+        backgroundByPageID: [String: String]
+    ) -> [PinnedPageTile] {
+        guard let pinnedMarkdown else { return [] }
+
+        let pageByTitle = Dictionary(
+            uniqueKeysWithValues: pages.map { ($0.title.lowercased(), $0) }
+        )
+        var seen: Set<String> = []
+        var tiles: [PinnedPageTile] = []
+        for title in wikiLinkTitles(in: pinnedMarkdown) {
+            let key = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !key.isEmpty, !seen.contains(key), let page = pageByTitle[key] else {
+                continue
+            }
+            seen.insert(key)
+            tiles.append(
+                PinnedPageTile(
+                    title: page.title,
+                    slug: page.slug,
+                    backgroundPath: backgroundByPageID[page.id]
+                )
+            )
+        }
+        return tiles
+    }
+
+    private func wikiLinkTitles(in markdown: String) -> [String] {
+        var titles: [String] = []
+        let chars = Array(markdown)
+        var index = 0
+        while index < chars.count {
+            if index + 1 < chars.count, chars[index] == "[", chars[index + 1] == "[" {
+                var closing = index + 2
+                var found = false
+                while closing + 1 < chars.count {
+                    if chars[closing] == "]", chars[closing + 1] == "]" {
+                        found = true
+                        break
+                    }
+                    if chars[closing] == "[", closing + 1 < chars.count, chars[closing + 1] == "[" {
+                        break
+                    }
+                    closing += 1
+                }
+                if found {
+                    titles.append(String(chars[(index + 2)..<closing]))
+                    index = closing + 2
+                    continue
+                }
+            }
+            index += 1
+        }
+        return titles
+    }
+
+    private func homepageExcerptByPostID(
+        from bodyByPostID: [String: String],
+        paragraphCount: Int
+    ) -> [String: String] {
+        bodyByPostID.mapValues {
+            Templates.homepageExcerpt(body: $0, paragraphCount: paragraphCount)
+        }
+    }
+
     // MARK: - Image rewriting
 
     /// Rewrite the path portion of every Markdown image whose target matches
@@ -321,6 +407,7 @@ public struct SiteBuilder {
         let markdown: String
         let resizedArtifacts: [ResizedImageArtifact]
         let replacedOriginalFilenames: Set<String>
+        let firstImageSource: String?
     }
 
     struct ResizedImageArtifact {
@@ -342,7 +429,8 @@ public struct SiteBuilder {
             return ImageRewriteResult(
                 markdown: markdown,
                 resizedArtifacts: [],
-                replacedOriginalFilenames: []
+                replacedOriginalFilenames: [],
+                firstImageSource: nil
             )
         }
 
@@ -368,7 +456,8 @@ public struct SiteBuilder {
             return ImageRewriteResult(
                 markdown: markdown,
                 resizedArtifacts: [],
-                replacedOriginalFilenames: []
+                replacedOriginalFilenames: [],
+                firstImageSource: nil
             )
         }
 
@@ -398,6 +487,7 @@ public struct SiteBuilder {
         var resizedArtifacts: [ResizedImageArtifact] = []
         var emittedResizedFilenames: Set<String> = []
         var replacedOriginalFilenames: Set<String> = []
+        var firstImage: (offset: Int, source: String)? = nil
         for match in matches.reversed() {
             guard match.numberOfRanges >= 5 else { continue }
             let altRange = match.range(at: 1)
@@ -442,6 +532,7 @@ public struct SiteBuilder {
             }
 
             let replacement: String
+            let imageSource: String
             if let width {
                 let variants = Self.resizedImageVariants(for: attachment, displayWidth: width)
                 let escapedAlt = Self.escapeHTMLAttribute(alt)
@@ -456,10 +547,12 @@ public struct SiteBuilder {
                     let source = variant.filename.addingPercentEncoding(
                         withAllowedCharacters: .urlPathAllowed
                     ) ?? variant.filename
+                    imageSource = source
                     replacement = """
                     <img src="assets/\(source)" width="\(width)" alt="\(escapedAlt)">
                     """
                 } else {
+                    imageSource = encodedFilename
                     replacement = """
                     <img src="assets/\(encodedFilename)" width="\(width)" alt="\(escapedAlt)">
                     """
@@ -481,12 +574,18 @@ public struct SiteBuilder {
                     let source = variant.filename.addingPercentEncoding(
                         withAllowedCharacters: .urlPathAllowed
                     ) ?? variant.filename
+                    imageSource = source
                     replacement = """
                     <img src="assets/\(source)" width="\(Self.defaultImageDisplayWidth)" alt="\(escapedAlt)"\(Self.htmlTitleAttribute(from: title))>
                     """
                 } else {
+                    imageSource = encodedFilename
                     replacement = "![\(alt)](assets/\(encodedFilename)\(title))"
                 }
+            }
+
+            if firstImage == nil || fullRange.location < firstImage!.offset {
+                firstImage = (fullRange.location, imageSource)
             }
 
             // Replace using the Swift string's range derived from the NSRange
@@ -499,7 +598,8 @@ public struct SiteBuilder {
         return ImageRewriteResult(
             markdown: result,
             resizedArtifacts: resizedArtifacts,
-            replacedOriginalFilenames: replacedOriginalFilenames
+            replacedOriginalFilenames: replacedOriginalFilenames,
+            firstImageSource: firstImage?.source
         )
     }
 

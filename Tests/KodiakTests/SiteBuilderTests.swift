@@ -48,6 +48,25 @@ struct SiteBuilderTests {
         )
     }
 
+    private static func makePage(
+        id: String,
+        title: String,
+        slug: String? = nil,
+        markdown: String = "Page body.",
+        attachments: [BearAttachmentRef] = []
+    ) -> Page {
+        let resolvedSlug = slug ?? PostIndexBuilder.deriveSlug(from: title)
+        return Page(
+            id: id,
+            title: title,
+            slug: resolvedSlug,
+            isDraft: false,
+            rawMarkdown: markdown,
+            frontmatter: nil,
+            attachments: attachments
+        )
+    }
+
     /// Construct a fresh on-disk scratch directory and return a cleanup
     /// closure the test can `defer`. The directory is created so attachment
     /// fixtures can write real bytes there.
@@ -253,6 +272,123 @@ struct SiteBuilderTests {
             }
             #expect(html.contains(viewport), "viewport tag missing from \(kind)")
         }
+    }
+
+    @Test("index decorates pinned page links as image-backed tiles in place")
+    func indexDecoratesPinnedPageLinksWithBackgroundImagesInPlace() async throws {
+        let (scratch, cleanup) = try Self.makeScratch()
+        defer { cleanup() }
+        let imageURL = scratch.appendingPathComponent("hero.png")
+        try Self.writePNG(width: 900, height: 500, to: imageURL)
+
+        let attachment = BearAttachmentRef(
+            id: "img1",
+            noteID: "page1",
+            filename: "hero.png",
+            fileURL: imageURL
+        )
+        let page = Self.makePage(
+            id: "page1",
+            title: "About",
+            markdown: """
+            Intro copy.
+
+            ![](hero.png)
+            """,
+            attachments: [attachment]
+        )
+        let post = Self.makePost(
+            id: "post1",
+            title: "Hello",
+            date: Self.date(2026, 5, 14)
+        )
+        var config = Self.makeConfig()
+        config.pinnedMarkdown = """
+        - [[About]]
+        """
+        let index = PostIndex(
+            posts: [post],
+            drafts: [],
+            pages: [page],
+            slugByTitle: ["about": SlugTarget(slug: "about", kind: .page)]
+        )
+
+        let artifacts = try await Self.makeBuilder(
+            config: config,
+            slugByTitle: index.slugByTitle
+        ).build(index: index)
+
+        guard case .text(let html) = artifacts.first(where: { $0.kind == .indexHTML })?.contents else {
+            Issue.record("expected indexHTML text"); return
+        }
+        #expect(html.contains(#"<section class="site-pinned">"#))
+        #expect(!html.contains(#"<nav class="pinned-page-grid" aria-label="Pinned pages">"#))
+        #expect(html.contains(#"<a class="pinned-page-tile has-background" href="pages/about/" style="--tile-background: url('pages/about/assets/hero-720w.png')"#))
+        #expect(html.contains(#"<span class="pinned-page-title">About</span>"#))
+    }
+
+    @Test("index renders tiles only for pages linked from pinned markdown")
+    func indexRendersTilesOnlyForPinnedPages() async throws {
+        let about = Self.makePage(id: "page1", title: "About")
+        let contact = Self.makePage(id: "page2", title: "Contact")
+        let post = Self.makePost(
+            id: "post1",
+            title: "Hello",
+            date: Self.date(2026, 5, 14)
+        )
+        var config = Self.makeConfig()
+        config.pinnedMarkdown = """
+        - [[About]]
+        """
+        let index = PostIndex(
+            posts: [post],
+            drafts: [],
+            pages: [about, contact],
+            slugByTitle: [
+                "about": SlugTarget(slug: "about", kind: .page),
+                "contact": SlugTarget(slug: "contact", kind: .page),
+            ]
+        )
+
+        let artifacts = try await Self.makeBuilder(
+            config: config,
+            slugByTitle: index.slugByTitle
+        ).build(index: index)
+
+        guard case .text(let html) = artifacts.first(where: { $0.kind == .indexHTML })?.contents else {
+            Issue.record("expected indexHTML text"); return
+        }
+        #expect(html.contains(#"href="pages/about/""#))
+        #expect(html.contains(#"<a class="pinned-page-tile" href="pages/about/">"#))
+        #expect(!html.contains(#"class="pinned-page-title">Contact</span>"#))
+        #expect(!html.contains(#"href="pages/contact/""#))
+    }
+
+    @Test("index post list includes feed-style excerpts below titles")
+    func indexPostListIncludesFeedStyleExcerpts() async throws {
+        var config = Self.makeConfig()
+        config.feedExcerptParagraphs = 1
+        let post = Self.makePost(
+            id: "post1",
+            title: "Many Paragraphs",
+            date: Self.date(2026, 5, 14),
+            markdown: """
+            First paragraph of the post.
+
+            Second paragraph should stay off the homepage excerpt.
+            """
+        )
+        let index = PostIndex(posts: [post], drafts: [], slugByTitle: [:])
+
+        let artifacts = try await Self.makeBuilder(config: config).build(index: index)
+
+        guard case .text(let html) = artifacts.first(where: { $0.kind == .indexHTML })?.contents else {
+            Issue.record("expected indexHTML text"); return
+        }
+        #expect(html.contains(#"<div class="post-excerpt">"#))
+        #expect(html.contains("<p>First paragraph of the post. …</p>"))
+        #expect(!html.contains("Second paragraph should stay off the homepage excerpt."))
+        #expect(!html.contains("Continue reading"))
     }
 
     @Test("the atom feed lists every post and is well-formed XML")

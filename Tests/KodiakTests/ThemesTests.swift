@@ -23,6 +23,30 @@ struct ThemesTests {
         #expect(!css.contains("@media (prefers-color-scheme: dark)"))
     }
 
+    @Test("bundled themes fade pinned tile images in on hover behind a half-opacity overlay")
+    func bundledThemesFadePinnedTileImagesOnHover() throws {
+        for theme in ["bear", "minimal"] {
+            let css = try Themes.resolve(theme: theme, themePath: nil)
+            #expect(css.contains("background-image: var(--tile-background);"))
+            #expect(css.contains(".pinned-page-tile.has-background::after"))
+            #expect(css.contains("opacity: 0;"))
+            #expect(css.contains(".pinned-page-tile.has-background:hover::after"))
+            #expect(css.contains("opacity: 1;"))
+            #expect(css.contains("rgba(0, 0, 0, 0.5)"))
+        }
+    }
+
+    @Test("bundled themes tint the full post row link on hover")
+    func bundledThemesTintFullPostRowOnHover() throws {
+        for theme in ["bear", "minimal"] {
+            let css = try Themes.resolve(theme: theme, themePath: nil)
+            #expect(css.contains(".post-list > li a {"))
+            #expect(css.contains("padding:"))
+            #expect(css.contains(".post-list > li a:hover"))
+            #expect(css.contains("background:"))
+        }
+    }
+
     @Test("resolve with themePath returns the file's contents")
     func resolveCustomPath() throws {
         let scratch = FileManager.default.temporaryDirectory
