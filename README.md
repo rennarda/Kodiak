@@ -24,7 +24,7 @@ Kodiak is distributed outside the Mac App Store. macOS may ask you to confirm th
 ## Build from source
 
 ```bash
-git clone https://github.com/<owner>/Kodiak.git
+git clone https://github.com/rennarda/Kodiak.git
 cd Kodiak
 swift build -c release
 sudo cp .build/release/kodiak /usr/local/bin/kodiak
