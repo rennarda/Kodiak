@@ -62,10 +62,10 @@ public enum Templates {
             <link rel="alternate" type="application/atom+xml" title="\(escapedSiteTitle)" href="../../feed.xml">
         \(siteIcon)
           </head>
-          <body>
+          <body class="site-page site-page--post">
             <header class="site-brand"><a href="../../">\(escapedSiteTitle)</a></header>
-        \(header)    <main>
-              <article>
+        \(header)    <main class="post-main">
+              <article class="post-article">
                 <h1>\(escapedTitle)</h1>
                 <time datetime="\(iso)">\(humanDate)</time>
         \(body)      </article>
@@ -103,10 +103,10 @@ public enum Templates {
             <link rel="alternate" type="application/atom+xml" title="\(escapedSiteTitle)" href="../../feed.xml">
         \(siteIcon)
           </head>
-          <body>
+          <body class="site-page site-page--standalone">
             <header class="site-brand"><a href="../../">\(escapedSiteTitle)</a></header>
-        \(header)    <main>
-              <article>
+        \(header)    <main class="page-main">
+              <article class="page-article">
                 <h1>\(escapedTitle)</h1>
         \(body)      </article>
             </main>
@@ -158,9 +158,9 @@ public enum Templates {
             <link rel="alternate" type="application/atom+xml" title="\(escapedSiteTitle)" href="feed.xml">
         \(siteIcon)
           </head>
-          <body>
+          <body class="site-page site-page--index">
             <header class="site-brand"><a href="./">\(escapedSiteTitle)</a></header>
-            <main>
+            <main class="index-main">
         \(pinned)      <ul class="post-list">
         \(list)
               </ul>
@@ -204,9 +204,9 @@ public enum Templates {
             <link rel="alternate" type="application/atom+xml" title="\(escapedSiteTitle)" href="../../../feed.xml">
         \(siteIcon)
           </head>
-          <body>
+          <body class="site-page site-page--tag">
             <header class="site-brand"><a href="../../../">\(escapedSiteTitle)</a></header>
-        \(header)    <main>
+        \(header)    <main class="tag-main">
               <h1>Posts tagged <span class="tag">#\(escapedTag)</span></h1>
               <ul class="post-list">
         \(list)

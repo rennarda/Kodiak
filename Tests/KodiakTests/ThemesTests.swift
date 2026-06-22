@@ -12,6 +12,16 @@ struct ThemesTests {
         #expect(css.contains("--accent: #DD4C4F"))
         #expect(css.contains(".tag-marker"))
         #expect(css.contains("@media (prefers-color-scheme: dark)"))
+        #expect(css.contains(".site-page--standalone .page-main"))
+        #expect(css.contains(".site-page--standalone .page-article > h1 + p"))
+        #expect(css.contains(".site-page--index .site-pinned"))
+        #expect(css.contains(".site-page--index .site-pinned {\n  max-width: 100%;"))
+        #expect(css.contains(".site-page--index .site-pinned > h2:first-child"))
+        #expect(!css.contains(".site-page--index .site-pinned > h1:first-child"))
+        #expect(css.contains(".site-page--index .index-main"))
+        #expect(!css.contains(".site-page--index .post-list-heading"))
+        #expect(css.contains(".site-page--index .post-list"))
+        #expect(css.contains(".site-page--index .tag-index"))
     }
 
     @Test("resolve(\"minimal\") returns CSS containing minimal-specific tokens")
@@ -21,6 +31,8 @@ struct ThemesTests {
         #expect(css.contains("--link-color: #0a58ca"))
         // …and doesn't bother with prefers-color-scheme.
         #expect(!css.contains("@media (prefers-color-scheme: dark)"))
+        #expect(!css.contains(".post-list-heading"))
+        #expect(!css.contains(".site-page--standalone .page-main"))
     }
 
     @Test("bundled themes fade pinned tile images in on hover behind a half-opacity overlay")

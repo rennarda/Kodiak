@@ -99,6 +99,31 @@ adds favicon metadata to generated HTML pages, and emits Atom `<icon>` and
 `<logo>` elements that point at `base_url + "icon.png"`. Set `base_url` to the
 published site URL so feed readers see the public image URL.
 
+### Homepage intro
+
+The `# pinned` section in the configuration note appears above the post list
+on the homepage. With the default Bear theme it can act as a compact homepage
+intro:
+
+```markdown
+# pinned
+
+## Kodiak
+Publish Bear notes as a static site.
+
+![Kodiak screenshot](kodiak-home.png)
+
+- [[About]]
+- [[Projects]]
+- [[Now]]
+```
+
+The first `h2` heading and paragraph become the homepage headline and supporting
+line. The first image is displayed as a prominent visual, and links in the
+section are styled as navigation cards when they appear in a pinned list. The
+post list below the pinned section still includes Kodiak's generated homepage
+excerpts.
+
 ### Local override (optional)
 
 For development, CI, or one-off testing you can bypass Bear entirely with a TOML file on disk:
@@ -255,6 +280,43 @@ Kodiak renders the full set of Bear styling Bear's own Markdown export emits:
 - **GitHub-style alerts** — `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]` blockquotes become themed `<aside class="alert alert-<type>">` blocks, with an optional title after the marker.
 - **TOML frontmatter (`+++…+++`)** at the top of a note overrides Bear's title/date/slug/tags/draft on a per-post basis.
 - **JSON metadata comments** (Bear's `<!-- {"preview":"true"} -->` link previews) are stripped automatically.
+
+## Product-style pages
+
+Notes tagged `#blog/page` are still ordinary Markdown pages, but the default
+Bear theme gives them a stronger standalone layout when you structure them
+with headings, short intro copy, and images:
+
+```markdown
+# Kodiak
+Publish a Bear notebook as a quiet, durable static site.
+
+![Kodiak menu bar app](kodiak-hero.png)
+
+## Write in Bear, publish to the web
+Compose where your notes already live, then generate static HTML.
+
+### Native workflow
+Kodiak reads Bear notes directly and keeps the output in sync.
+
+### Static output
+Every post, page, image, tag index, and feed entry becomes plain files.
+```
+
+The first paragraph after the page title is styled as a subtitle. The first
+direct image paragraph is styled as a prominent visual for the page. `##`
+headings open major sections, while `###` headings work well for feature-level
+points.
+
+For homepage-style pinned navigation on the index page, use a Markdown list so
+the Bear theme can promote links in that pinned list into cards without
+affecting ordinary inline prose links:
+
+```markdown
+- [[About]]
+- [[Projects]]
+- [[Contact]]
+```
 
 ## Output layout
 

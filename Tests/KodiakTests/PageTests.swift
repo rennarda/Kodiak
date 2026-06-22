@@ -110,6 +110,12 @@ struct PageTests {
         if case .text(let html) = pageArtifact.contents {
             #expect(html.contains("<h1>About</h1>"))
             #expect(html.contains("<p>Hello.</p>"))
+            #expect(html.contains("<body class=\"site-page site-page--standalone\">"),
+                    "expected standalone page body hooks; got: \(html)")
+            #expect(html.contains("<main class=\"page-main\">"),
+                    "expected standalone page main hook; got: \(html)")
+            #expect(html.contains("<article class=\"page-article\">"),
+                    "expected standalone page article hook; got: \(html)")
         } else {
             Issue.record("expected text contents")
         }

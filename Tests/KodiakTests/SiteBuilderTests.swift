@@ -991,6 +991,68 @@ struct SiteBuilderTests {
         }
     }
 
+    @Test("generated pages expose surface classes for theme-specific styling")
+    func generatedPagesExposeSurfaceClasses() async throws {
+        let post = Self.makePost(
+            id: "post",
+            title: "A Post",
+            date: Self.date(2026, 5, 12),
+            tags: ["swift"]
+        )
+        let page = Page(
+            id: "page",
+            title: "About",
+            slug: "about",
+            isDraft: false,
+            rawMarkdown: "About body.",
+            frontmatter: nil,
+            attachments: []
+        )
+        let index = PostIndex(
+            posts: [post],
+            drafts: [],
+            pages: [page],
+            draftPages: [],
+            slugByTitle: [:]
+        )
+
+        let builder = Self.makeBuilder()
+        let artifacts = try await builder.build(index: index)
+
+        guard case .text(let postHTML) = artifacts.first(where: { $0.kind == .postHTML(postID: "post") })?.contents else {
+            Issue.record("expected post HTML text")
+            return
+        }
+        #expect(postHTML.contains("<body class=\"site-page site-page--post\">"))
+        #expect(postHTML.contains("<main class=\"post-main\">"))
+        #expect(postHTML.contains("<article class=\"post-article\">"))
+
+        guard case .text(let pageHTML) = artifacts.first(where: { $0.kind == .pageHTML(pageID: "page") })?.contents else {
+            Issue.record("expected page HTML text")
+            return
+        }
+        #expect(pageHTML.contains("<body class=\"site-page site-page--standalone\">"))
+        #expect(pageHTML.contains("<main class=\"page-main\">"))
+        #expect(pageHTML.contains("<article class=\"page-article\">"))
+
+        guard case .text(let indexHTML) = artifacts.first(where: { $0.kind == .indexHTML })?.contents else {
+            Issue.record("expected index HTML text")
+            return
+        }
+        #expect(indexHTML.contains("<body class=\"site-page site-page--index\">"))
+        #expect(indexHTML.contains("<main class=\"index-main\">"))
+        #expect(!indexHTML.contains("Latest notes"))
+        #expect(!indexHTML.contains("post-list-heading"))
+        #expect(indexHTML.contains("<ul class=\"post-list\">"))
+
+        guard case .text(let tagHTML) = artifacts.first(where: { $0.kind == .tagIndexHTML(tag: "swift") })?.contents else {
+            Issue.record("expected tag HTML text")
+            return
+        }
+        #expect(tagHTML.contains("<body class=\"site-page site-page--tag\">"))
+        #expect(tagHTML.contains("<main class=\"tag-main\">"))
+    }
+
     @Test("index without tagged posts omits the tag index block")
     func indexWithoutTagsOmitsTagIndex() async throws {
         let post = Self.makePost(

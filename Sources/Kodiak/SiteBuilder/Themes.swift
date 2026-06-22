@@ -129,8 +129,6 @@ public enum Themes {
     /* Configuration-driven chrome — header, pinned, footer */
     .site-header { padding-bottom: 1rem; margin-bottom: 1.5rem;
                    border-bottom: 1px solid var(--stroke); }
-    .site-pinned { padding-bottom: 1rem; margin-bottom: 1.5rem;
-                   border-bottom: 1px solid var(--stroke); }
     .site-footer { padding-top: 1rem; margin-top: 3rem;
                    border-top: 1px solid var(--stroke);
                    color: var(--text-secondary);
@@ -138,6 +136,57 @@ public enum Themes {
                    padding-bottom: 1.5rem; }
 
     main { padding-bottom: 4rem; }
+
+    .site-page--standalone .page-main {
+      max-width: 58em;
+    }
+    .site-page--standalone .page-article {
+      max-width: 100%;
+    }
+    .site-page--standalone .page-article > h1 {
+      max-width: 11em;
+      font-size: 2.45em;
+      line-height: 1.12;
+      font-weight: 700;
+      padding-block-start: 0.35em;
+      padding-block-end: 0.2em;
+    }
+    .site-page--standalone .page-article > h1 + p {
+      max-width: 34em;
+      color: var(--text-secondary);
+      font-size: 1.18em;
+      line-height: 1.45;
+      margin-bottom: 1.5rem;
+    }
+    .site-page--standalone .page-article > p:has(> a.img-link:first-child),
+    .site-page--standalone .page-article > p:has(> img:first-child) {
+      margin: 2rem 0 3rem;
+    }
+    .site-page--standalone .page-article > p:has(> a.img-link:first-child) img,
+    .site-page--standalone .page-article > p:has(> img:first-child) img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--stroke);
+      border-radius: 0.45rem;
+      background: var(--background-secondary);
+    }
+    .site-page--standalone .page-article > h2 {
+      margin-top: 3.25rem;
+      padding-block-start: 0;
+      padding-block-end: 0.25em;
+      border-top: 1px solid var(--stroke);
+    }
+    .site-page--standalone .page-article > h2 + p {
+      max-width: 38em;
+      color: var(--text-secondary);
+      font-size: 1.02em;
+    }
+    .site-page--standalone .page-article > h3 {
+      margin-top: 1.75rem;
+      padding-block-start: 0;
+      padding-block-end: 0.15em;
+      font-weight: 700;
+    }
 
     /* Headings — Bear's modular scale 1.125 */
     h1, h2, h3, h4, h5, h6 {
@@ -426,6 +475,94 @@ public enum Themes {
     }
     .post-list > li a:hover .post-title { text-decoration: underline; }
 
+    .site-pinned {
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .site-pinned > :first-child { margin-top: 0; }
+    .site-pinned > :last-child { margin-bottom: 0; }
+    .site-pinned ul,
+    .site-pinned ol {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: 0.75rem;
+    }
+    .site-pinned li {
+      margin: 0;
+      min-width: 0;
+    }
+    .site-pinned li::marker { content: ""; }
+    .site-pinned li > a:not(.img-link):not(.pinned-page-tile),
+    .site-pinned li > p > a:not(.img-link):only-child {
+      display: flex;
+      min-height: 6.25rem;
+      align-items: flex-end;
+      padding: 1rem;
+      border: 1px solid var(--stroke);
+      border-radius: 0.45rem;
+      background: var(--background-secondary);
+      color: var(--text-color);
+      font-family: var(--heading-font);
+      font-size: 1.35em;
+      font-weight: 700;
+      line-height: 1.18;
+      text-decoration: none;
+    }
+    .site-pinned li > p:only-child {
+      margin: 0;
+    }
+    .site-pinned li > a:not(.img-link):not(.pinned-page-tile):hover,
+    .site-pinned li > p > a:not(.img-link):only-child:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--background);
+    }
+    .site-page--index .index-main {
+      max-width: 58em;
+    }
+    .site-page--index .site-pinned {
+      max-width: 100%;
+      padding-bottom: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .site-page--index .post-list,
+    .site-page--index .tag-index {
+      max-width: var(--content-max-width);
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .site-page--index .site-pinned > h2:first-child {
+      max-width: 11em;
+      font-size: 2.45em;
+      line-height: 1.12;
+      font-weight: 700;
+      padding-block-start: 0.35em;
+      padding-block-end: 0.2em;
+    }
+    .site-page--index .site-pinned > h2:first-child + p {
+      max-width: 34em;
+      color: var(--text-secondary);
+      font-size: 1.18em;
+      line-height: 1.45;
+      margin-bottom: 1.5rem;
+    }
+    .site-page--index .site-pinned > p:has(> a.img-link:first-child),
+    .site-page--index .site-pinned > p:has(> img:first-child) {
+      margin: 1.75rem 0 1.5rem;
+    }
+    .site-page--index .site-pinned > p:has(> a.img-link:first-child) img,
+    .site-page--index .site-pinned > p:has(> img:first-child) img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--stroke);
+      border-radius: 0.45rem;
+      background: var(--background-secondary);
+    }
+
     /* Pinned page tiles — page links from the pinned section promoted into
        image-backed homepage cards. */
     .pinned-page-grid {
@@ -549,6 +686,10 @@ public enum Themes {
        down with it). Tablets keep the desktop value. */
     @media (max-width: 600px) {
       :root { --text-size: 15px; }
+      .site-page--standalone .page-article > h1,
+      .site-page--index .site-pinned > h2:first-child {
+        font-size: 2em;
+      }
     }
 
     /* Dark mode — re-bind the colour tokens, leave layout alone */
